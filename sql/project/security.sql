@@ -36,28 +36,3 @@ ROLLBACK;
 SELECT id, status, completed_at FROM orders WHERE id = 12; -- После: (12, 'готов', NULL)
 SELECT COUNT(*) FROM payments;                              -- После: 11
 -- Значения до и после попарно равны: целостность сохранена.
-
-
--- Показ COMMIT и изоляции:
--- В окне 1:
-BEGIN;
-UPDATE orders SET status = 'выдан', completed_at = '2026-12-14', final_price = 3200 WHERE id = 11;
-INSERT INTO payments (order_id, paid_at, amount, method) VALUES (11, '2026-12-14', 3200, 'карта');
--- В окне 2 (до COMMIT): 
-SELECT status FROM orders WHERE id = 11;
-
--- В окне 1: 
-COMMIT;
-
---В окне 2 (после COMMIT): 
-SELECT status FROM orders WHERE id = 11;
-
---Показ ROLLBACK:
---В окне 1:
-BEGIN;
-UPDATE orders SET status = 'выдан', completed_at = '2026-12-14', final_price = 2500 WHERE id = 12;
-INSERT INTO payments (order_id, paid_at, amount, method) VALUES (12, '2026-12-14', -500, 'карта');
---Второй шаг падает с CHECK constraint failed: amount > 0.
-
---Выполните ROLLBACK; и проверьте: 
-SELECT status FROM orders WHERE id = 12;
